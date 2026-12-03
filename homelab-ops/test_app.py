@@ -163,4 +163,8 @@ for bad in [lambda: app.add_task("x", card="../etc"), lambda: app.add_task("x", 
         raise SystemExit("expected ValueError")
     except ValueError:
         pass
+jf = app.RO_PATHS["jellyfin"]
+assert app.path_allowed("/Items", jf) and app.path_allowed("/Users/abc/Items", jf)
+for sneaky in ["/Items/../System/Configuration", "/Items/%2e%2e/System", "/UsersAdmin", "/Items/./x", "/Items\\..\\x"]:
+    assert not app.path_allowed(sneaky, jf), sneaky
 print("ok")

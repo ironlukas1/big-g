@@ -911,10 +911,18 @@ def scrub(v, depth=0):
     return v
 
 
+def path_allowed(path, prefixes):
+    # Upstreams decode %2e%2e and friends, so refuse encodings and dot segments outright,
+    # and match whole segments: "/Users" must not admit "/UsersAdmin".
+    if "%" in path or "\\" in path or any(seg in (".", "..") for seg in path.split("/")):
+        return False
+    return any(path == p or path.startswith(p + "/") for p in prefixes)
+
+
 def ro_get(service, path, params):
     if service not in RO:
         raise ValueError(f"unknown service; one of {', '.join(RO)}")
-    if ".." in path or not path.startswith(RO_PATHS[service]):
+    if not path_allowed(path, RO_PATHS[service]):
         raise ValueError(f"path not allowed for {service}; allowed prefixes: {', '.join(RO_PATHS[service])}")
     base, key, header = RO[service]
     headers = {}
