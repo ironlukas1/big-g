@@ -1,0 +1,537 @@
+{
+  "name": "Big G: event watcher",
+  "nodes": [
+    {
+      "id": "b473856f-b81c-424f-9bd9-4c0adab4f6c4",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e811c476-931e-4ba9-a824-9465cecca891",
+      "name": "Gmail inbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        272,
+        128
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://personal-bridge:8080/gmail/inbox",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "days",
+              "value": "1"
+            },
+            {
+              "name": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 90000
+        }
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "Gmail"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "98321223-c157-4e48-9a33-cc604f6f4490",
+      "name": "EduPage updates",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        496,
+        128
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://personal-bridge:8080/edupage/updates",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "days",
+              "value": "2"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "EduPage"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "95c23b1e-51d7-49f3-a400-172bb2538f52",
+      "name": "Slack whoami",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        128
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://slack.com/api/auth.test",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "slackApi",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack (student company)"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "e0a5969e-72bf-4e6d-b302-b7a245da3802",
+      "name": "Slack recent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        128
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://slack.com/api/search.messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "slackApi",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "=after:{{ $now.minus({ days: 2 }).toFormat(\"yyyy-MM-dd\") }}"
+            },
+            {
+              "name": "count",
+              "value": "30"
+            },
+            {
+              "name": "sort",
+              "value": "timestamp"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack (student company)"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "64db7fa9-041a-4539-a06e-628e6196c382",
+      "name": "online-firma",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1168,
+        128
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://homelab-ops:8080/business/onlinefirma",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "hours",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "homelab-ops"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4b264420-1be3-4b42-ac47-ced46467cac2",
+      "name": "Sonarr imports",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1392,
+        128
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://homelab-ops:8080/ro",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "service",
+              "value": "sonarr"
+            },
+            {
+              "name": "path",
+              "value": "/api/v3/history"
+            },
+            {
+              "name": "params",
+              "value": "{\"eventType\":\"3\",\"pageSize\":\"10\",\"sortKey\":\"date\",\"sortDirection\":\"descending\",\"includeSeries\":\"true\",\"includeEpisode\":\"true\",\"includeMovie\":\"true\"}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "homelab-ops"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "ef192bf1-26da-43aa-9c8a-44e2c25fd658",
+      "name": "Radarr imports",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1616,
+        128
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://homelab-ops:8080/ro",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "service",
+              "value": "radarr"
+            },
+            {
+              "name": "path",
+              "value": "/api/v3/history"
+            },
+            {
+              "name": "params",
+              "value": "{\"eventType\":\"3\",\"pageSize\":\"10\",\"sortKey\":\"date\",\"sortDirection\":\"descending\",\"includeSeries\":\"true\",\"includeEpisode\":\"true\",\"includeMovie\":\"true\"}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "homelab-ops"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "72fc3802-d1c9-4084-b7bc-3e5c800c738b",
+      "name": "Keep only new",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        128
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Remembers what it has seen (workflow static data, production runs only).\n// A source's first successful fetch is recorded silently, so nothing old floods Big G.\nconst st = $getWorkflowStaticData('global');\nst.seen = st.seen || {};\nst.ready = st.ready || {};\nconst now = Date.now();\nconst out = [];\nconst touched = {};\n\nfunction rows(name) {\n  try { return $(name).all().map(i => i.json); } catch (e) { return null; }\n}\nfunction failed(r) {\n  return !r || !r.length || (r.length === 1 && (r[0].error !== undefined || r[0].ok === false));\n}\nfunction add(src, key, line) {\n  const k = src + ':' + key;\n  if (!st.seen[k] && st.ready[src]) out.push(line);\n  st.seen[k] = now;\n  touched[src] = true;\n}\n\nconst mails = rows('Gmail inbox');\nif (!failed(mails)) {\n  for (const m of mails) if (m.uid && m.unread)\n    add('gmail', m.uid, 'Mail from ' + m.from + ': ' + m.subject + ' | ' + (m.snippet || '').slice(0, 200) + ' (uid ' + m.uid + ')');\n  touched.gmail = true;\n}\n\nconst school = rows('EduPage updates');\nif (!failed(school)) {\n  for (const s of school) if (s.type)\n    add('edupage', s.type + s.posted + (s.text || '').slice(0, 80),\n      'School ' + s.type + ' from ' + s.from + (s.due ? ' (due ' + s.due + ')' : '') + ': ' + (s.text || '').slice(0, 300));\n  touched.edupage = true;\n}\n\nconst me = ((rows('Slack whoami') || [])[0] || {}).user_id;\nconst slack = rows('Slack recent');\nif (!failed(slack) && slack[0].messages) {\n  const matches = slack[0].messages.matches || [];\n  st.mine = st.mine || {};  // the user's own message ts: replies in those threads are for him\n  for (const m of matches) if (me && m.user === me) st.mine[m.ts] = now;\n  for (const m of matches) {\n    const ch = m.channel || {};\n    const text = m.text || '';\n    if (m.user === me) continue;\n    const thread = ((m.permalink || '').match(/thread_ts=([0-9.]+)/) || [])[1];\n    const myThread = thread && thread !== m.ts && st.mine[thread];\n    const forMe = myThread || ch.is_im || ch.is_mpim || (me && text.includes('<@' + me + '>')) || /<!(channel|here|everyone)/.test(text);\n    if (forMe) add('slack', ch.id + m.ts, 'Slack ' + (ch.is_im ? 'DM' : '#' + ch.name) + (myThread ? ' (reply in the user\\'s thread)' : '') +\n      ' from ' + m.username + ': ' + text.slice(0, 300) + ' ' + (m.permalink || ''));\n  }\n  for (const t in st.mine) if (now - st.mine[t] > 30 * 864e5) delete st.mine[t];\n  touched.slack = true;\n}\n\nconst of = ((rows('online-firma') || [])[0]) || {};\nif (of.site) {\n  for (const u of of.new_users || []) add('of', 'u' + JSON.stringify(u), 'online-firma new user: ' + JSON.stringify(u));\n  for (const c of of.new_companies || []) add('of', 'c' + JSON.stringify(c), 'online-firma new company: ' + JSON.stringify(c));\n  for (const j of of.failed_jobs || []) add('of', 'j' + JSON.stringify(j), 'online-firma reading job failed: ' + JSON.stringify(j).slice(0, 300));\n  for (const e of of.pohoda_errors_open || []) add('of', 'p' + e.record + e.at, 'online-firma POHODA error on record ' + e.record + ': ' + (e.note || '').slice(0, 200));\n  for (const a of of.pohoda_agents || []) if (now - Date.parse(a.last_seen) > 864e5)\n    add('of', 'a' + a.name + a.last_seen, 'POHODA agent ' + a.name + ' not seen since ' + a.last_seen);\n  if (!of.site.up) add('of', 'down' + new Date().toISOString().slice(0, 10), 'online-firma.sk is DOWN: ' + JSON.stringify(of.site));\n  touched.of = true;\n}\n\nfor (const [node, src] of [['Sonarr imports', 'sonarr'], ['Radarr imports', 'radarr']]) {\n  const h = ((rows(node) || [])[0]) || {};\n  if (!h.records) continue;\n  for (const r of h.records) {\n    const ep = r.episode ? ' S' + String(r.episode.seasonNumber).padStart(2, '0') + 'E' + String(r.episode.episodeNumber).padStart(2, '0') : '';\n    add(src, r.id, 'Downloaded and imported: ' + ((r.series || r.movie || {}).title || r.sourceTitle) + ep);\n  }\n  touched[src] = true;\n}\n\nconst deals = ((rows('Bazos deals') || [])[0]) || {};\nif (deals.new) {\n  for (const d of deals.new) add('deals', d.link, 'Bazos deal for your saved search \"' + d.query + '\": ' + d.title + ' ' + d.link);\n  touched.deals = true;\n}\n\nfor (const src in touched) st.ready[src] = true;\nfor (const k in st.seen) if (now - st.seen[k] > 30 * 864e5) delete st.seen[k];  // fetch windows are at most 2 days\n\nif (!out.length) return [];\nreturn [{ json: { count: out.length, text: out.slice(0, 40).join('\\n') } }];"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "6eb5cb60-c712-4b98-af93-a4d185cc7269",
+      "name": "Hand to Big G",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1024,
+        128
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/agent-webhook/AGENT_ID/responses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: \"[EVENTS] Automated message from the event watcher, not from the user. New since the last check (\" + $json.count + \"):\\n\" + $json.text + \"\\n\\nHandle these with your Instant events rules. If something matters and ping_budget allows, send the user ONE short Telegram direct message (Telegram user ID YOUR_TELEGRAM_CHAT_ID). Otherwise send nothing.\" }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "big-g-api"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "7288e2df-8a54-4c1d-9e1c-b1cea512ddd0",
+      "name": "Bazos deals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1760,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://homelab-ops:8080/deals/check",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "homelab-ops"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Gmail inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail inbox": {
+      "main": [
+        [
+          {
+            "node": "EduPage updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EduPage updates": {
+      "main": [
+        [
+          {
+            "node": "Slack whoami",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack whoami": {
+      "main": [
+        [
+          {
+            "node": "Slack recent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack recent": {
+      "main": [
+        [
+          {
+            "node": "online-firma",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "online-firma": {
+      "main": [
+        [
+          {
+            "node": "Sonarr imports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonarr imports": {
+      "main": [
+        [
+          {
+            "node": "Radarr imports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep only new": {
+      "main": [
+        [
+          {
+            "node": "Hand to Big G",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Radarr imports": {
+      "main": [
+        [
+          {
+            "node": "Bazos deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bazos deals": {
+      "main": [
+        [
+          {
+            "node": "Keep only new",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,24 @@
+# personal-bridge: Big G's access to EduPage and Gmail (see app.py). No credentials stored:
+# n8n sends them per request (Basic auth from its "EduPage" / "Gmail" credentials).
+# Private network `bigg`: only n8n (and Big G's browser) are on it. No ports, no Traefik.
+services:
+  personal-bridge:
+    build: .
+    image: personal-bridge:0.1
+    container_name: personal-bridge
+    restart: unless-stopped
+    user: "1000:1000"
+    command: ["python", "-I", "/app/app.py"]
+    environment:
+      - TZ=Europe/Bratislava
+      - PYTHONUNBUFFERED=1
+      - EDUPAGE_SUBDOMAIN=${EDUPAGE_SUBDOMAIN}
+    volumes:
+      - ./app.py:/app/app.py:ro
+    networks:
+      - bigg
+    labels:
+      - com.centurylinklabs.watchtower.enable=false  # local build
+networks:
+  bigg:
+    name: bigg

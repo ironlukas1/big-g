@@ -1,0 +1,102 @@
+{
+  "name": "Big G: Claude results to Telegram",
+  "nodes": [
+    {
+      "id": "20f07d64-4608-4b77-a40e-da7b6b1d84d3",
+      "name": "Every 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7910102c-9046-4c67-a80f-1c04461534ca",
+      "name": "New Claude results",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://homelab-ops:8080/claude/news",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "homelab-ops"
+        }
+      }
+    },
+    {
+      "id": "602ae192-170a-4945-98e5-21535f960c51",
+      "name": "Tell the user",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🤖 <b>Claude {{ $json.status === 'done' ? 'finished' : ($json.status === 'needs-you' ? 'needs you' : 'failed') }}</b>: {{ ($json.task || '').slice(0, 200).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}\n\n{{ ($json.result || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/```[a-z]*\\n?([\\s\\S]*?)```/g, '<pre>$1</pre>').replace(/`([^`\\n]+)`/g, '<code>$1</code>').replace(/\\*\\*([^*]+)\\*\\*/g, '<b>$1</b>') }}{{ $json.status === 'needs-you' ? '\\n\\nAnswer it in the Claude app (Code tab, environment max).' : '' }}{{ $json.usage && $json.usage.summary ? '\\n\\n<i>' + $json.usage.summary.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</i>' : '' }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 2 minutes": {
+      "main": [
+        [
+          {
+            "node": "New Claude results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New Claude results": {
+      "main": [
+        [
+          {
+            "node": "Tell the user",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

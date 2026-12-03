@@ -1,0 +1,36 @@
+# homelab-ops: allowlisted actions for the n8n Telegram bot (see app.py).
+# On the homelab network, no ports, no Traefik; every call needs the bearer
+# token from .env (600), which n8n holds as credential "homelab-ops".
+services:
+  homelab-ops:
+    image: python:3.13-alpine
+    container_name: homelab-ops
+    restart: unless-stopped
+    user: "1000:1000"
+    group_add:
+      - "108"  # docker socket group
+      - "4"    # adm: read /var/log/auth.log
+    env_file: .env
+    environment:
+      - TZ=Europe/Bratislava
+      - PYTHONUNBUFFERED=1
+      # Free-tier limits from aistudio.google.com/rate-limit (2026-11-29); per day / input tokens per minute.
+      - 'GEMINI_LIMITS={"gemini-3.5-flash-lite":{"requests":500,"input_token_count":250000},"gemini-3.8-flash":{"requests":20,"input_token_count":250000},"gemini-3.6-flash":{"requests":20,"input_token_count":250000},"gemma-4-31b":{"requests":14400,"input_token_count":16000}}'
+    command: ["python", "-I", "/app/app.py"]
+    volumes:
+      - ./app.py:/app/app.py:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/log:/host/log:ro  # ppf-backup.log, auth.log (security digest)
+      - /srv/homelab/media_automation/config/seerr/settings.json:/seerr/settings.json:ro
+      - /srv/homelab/media_automation/config/sonarr-czsk/config.xml:/czsk/config.xml:ro
+      - /srv/homelab/AGENTS.md:/host/AGENTS.md:ro
+      - /srv/brain:/brain
+      - ./state:/state
+      - /srv/claude-usage:/claude-usage:ro
+      - /srv/homelab/n8n/data:/n8n:ro  # Big G's Gemini usage (agent_execution table)
+      - /srv/homelab/online-firma/data:/onlinefirma:ro  # business summary (counts only, emails masked)
+    networks:
+      - homelab
+networks:
+  homelab:
+    external: true

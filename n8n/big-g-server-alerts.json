@@ -1,0 +1,133 @@
+{
+  "name": "Big G: server alerts",
+  "nodes": [
+    {
+      "id": "b1997630-8428-46a9-9ea1-c28ccee2ac80",
+      "name": "Alertmanager",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bigg-alerts",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "alertmanager-hook"
+        }
+      }
+    },
+    {
+      "id": "a9f33585-e8eb-401e-a68f-878875a43069",
+      "name": "Hand to Big G",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        336,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/agent-webhook/AGENT_ID/responses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: '[ALERT] Automated message from the homelab alert system (Prometheus/Alertmanager), not from the user. Group status: ' + $json.body.status + '\\n' + $json.body.alerts.map(a => '- ' + a.status + ': ' + a.labels.alertname + ' [' + (a.labels.severity || '') + '] ' + (a.annotations.summary || '') + ' ' + (a.annotations.description || '') + ' (labels: ' + JSON.stringify(a.labels) + ', since ' + a.startsAt + ')').join('\\n') + '\\n\\nInvestigate with your homelab tools, fix only what you are allowed to fix on your own, then send the user ONE short Telegram direct message (Telegram user ID YOUR_TELEGRAM_CHAT_ID): what broke, what you did, whether it is fixed now. For resolved alerts send a one-line resolved note only if the alert was serious; otherwise send nothing.' }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "big-g-api"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "a10b41c6-aac5-4b3f-8c46-a1e2dcfafbf2",
+      "name": "Phone push (Big G down)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        560,
+        160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://notify-bridge:8099/alertmanager",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Alertmanager').item.json.body) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "d0ab6d67-50e9-4d88-8544-30cb5d8df1cf",
+      "name": "Only new alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Alertmanager re-sends a whole group whenever one alert in it flips, and repeats ones still firing.\n// Big G hears about an alert when it starts firing (again after 24 h, critical after 2 h) and about a\n// resolve only when it was critical; a flap (resolved, then firing again soon) stays quiet.\nconst st = $getWorkflowStaticData('global');\nst.sent = st.sent || {};\nconst now = Date.now();\nconst body = $input.first().json.body || {};\nconst fresh = [];\nfor (const a of body.alerts || []) {\n  const crit = (a.labels || {}).severity === 'critical';\n  const prev = st.sent[a.fingerprint];\n  if (a.status === 'firing') {\n    if (!prev || now - prev.at > (crit ? 2 : 24) * 36e5) {\n      fresh.push(a);\n      st.sent[a.fingerprint] = { status: 'firing', at: now };\n    }\n  } else if (prev && prev.status === 'firing') {\n    if (crit) fresh.push(a);\n    st.sent[a.fingerprint] = { status: 'resolved', at: prev.at };\n  }\n}\nfor (const k in st.sent) if (now - st.sent[k].at > 7 * 864e5) delete st.sent[k];\nif (!fresh.length) return [];\nreturn [{ json: { body: Object.assign({}, body, { alerts: fresh }) }, pairedItem: 0 }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Hand to Big G": {
+      "main": [
+        null,
+        [
+          {
+            "node": "Phone push (Big G down)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alertmanager": {
+      "main": [
+        [
+          {
+            "node": "Only new alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only new alerts": {
+      "main": [
+        [
+          {
+            "node": "Hand to Big G",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

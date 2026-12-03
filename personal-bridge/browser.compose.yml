@@ -1,0 +1,21 @@
+services:
+  browser:
+    image: mcr.microsoft.com/playwright/mcp:v0.0.85
+    container_name: bigg-browser
+    restart: unless-stopped
+    shm_size: 1gb
+    command:
+    - --headless
+    - --browser=chromium
+    - --no-sandbox
+    - --isolated
+    - --host=0.0.0.0
+    - --port=8931
+    - --allowed-hosts=bigg-browser:8931
+    - --blocked-origins=http://router.lan;https://router.lan;http://nas.lan:5000;https://nas.lan:5001
+    networks:
+    - bigg
+    mem_limit: 2g
+networks:
+  bigg:
+    external: true
